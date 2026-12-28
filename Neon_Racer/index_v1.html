@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Horizon: Jump & Boost Racer</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #070312;
+            font-family: 'Rajdhani', sans-serif;
+            color: #ffffff;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, #180833 0%, #05020c 100%);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: none; /* Hide default cursor during active gameplay */
+        }
+
+        /* UI Overlays */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(8, 4, 20, 0.78);
+            backdrop-filter: blur(8px);
+            z-index: 20;
+            padding: 24px;
+            text-align: center;
+            cursor: default;
+            transition: opacity 0.3s ease;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2.2rem, 6vw, 4.5rem);
+            font-weight: 900;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, #00f3ff, #ff007f, #ffbe0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 18px rgba(0, 243, 255, 0.45));
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: clamp(1rem, 2.2vw, 1.35rem);
+            color: #b8c0ff;
+            letter-spacing: 1.5px;
+            margin-bottom: 30px;
+            max-width: 650px;
+        }
+
+        /* Controls Card */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 16px;
+            width: 100%;
+            max-width: 780px;
+            margin-bottom: 34px;
+        }
+
+        .control-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            border-radius: 16px;
+            padding: 18px 16px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .control-card:hover {
+            transform: translateY(-3px);
+            border-color: #ff007f;
+        }
+
+        .control-icon {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .control-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #00f3ff;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        .control-desc {
+            font-size: 0.95rem;
+            color: #d8dcff;
+            line-height: 1.35;
+        }
+
+        /* Arcade Buttons */
+        .btn-arcade {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #ffffff;
+            background: linear-gradient(135deg, #ff007f 0%, #7928ca 100%);
+            border: 2px solid #00f3ff;
+            border-radius: 50px;
+            padding: 16px 46px;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(255, 0, 127, 0.6), inset 0 0 12px rgba(255, 255, 255, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .btn-arcade:hover {
+            transform: scale(1.06);
+            box-shadow: 0 0 35px rgba(0, 243, 255, 0.85), inset 0 0 15px rgba(255, 255, 255, 0.5);
+            background: linear-gradient(135deg, #ff2a95 0%, #923ce6 100%);
+        }
+
+        .btn-arcade:active {
+            transform: scale(0.98);
+        }
+
+        /* HUD Layer */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px 28px;
+        }
+
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+        .hud-center-level {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(10, 6, 28, 0.82);
+            border: 1.5px solid rgba(255, 0, 127, 0.55);
+            border-radius: 16px;
+            padding: 8px 22px;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 4px 20px rgba(255, 0, 127, 0.28);
+            min-width: 190px;
+        }
+
+        .level-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            color: #ff007f;
+            text-shadow: 0 0 8px rgba(255, 0, 127, 0.6);
+        }
+
+        .level-timer {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.4rem, 2.8vw, 2.1rem);
+            font-weight: 900;
+            color: #ffbe0b;
+            line-height: 1.1;
+            margin: 2px 0 6px 0;
+            text-shadow: 0 0 12px rgba(255, 190, 11, 0.5);
+        }
+
+        .level-progress-bg {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        #level-progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff007f, #ffbe0b, #00f3ff);
+            transition: width 0.08s linear;
+        }
+
+        /* Celebratory Level Banner */
+        #level-banner {
+            position: absolute;
+            top: 26%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.92);
+            z-index: 15;
+            pointer-events: none;
+            text-align: center;
+            background: rgba(12, 5, 32, 0.86);
+            border: 2px solid #00f3ff;
+            border-radius: 20px;
+            padding: 18px 36px;
+            box-shadow: 0 0 35px rgba(0, 243, 255, 0.55), inset 0 0 15px rgba(255, 0, 127, 0.35);
+            opacity: 0;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        #level-banner.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        #level-banner-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.4rem, 3.5vw, 2.3rem);
+            font-weight: 900;
+            color: #00f3ff;
+            letter-spacing: 2px;
+            text-shadow: 0 0 14px rgba(0, 243, 255, 0.7);
+        }
+
+        #level-banner-sub {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: clamp(1rem, 2vw, 1.3rem);
+            font-weight: 700;
+            color: #ffbe0b;
+            letter-spacing: 1.5px;
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+
+        /* Level Selector Grid on Start Screen */
+        .level-select-wrap {
+            margin-bottom: 24px;
+            width: 100%;
+            max-width: 680px;
+        }
+
+        .level-select-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.82rem;
+            letter-spacing: 1.5px;
+            color: #00f3ff;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .level-pills {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .lvl-pill {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 7px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            background: rgba(255, 255, 255, 0.06);
+            color: #d8dcff;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .lvl-pill:hover {
+            border-color: #ff007f;
+            background: rgba(255, 0, 127, 0.2);
+        }
+
+        .lvl-pill.active {
+            background: linear-gradient(135deg, #00f3ff, #7928ca);
+            color: #05020c;
+            border-color: #ffffff;
+            box-shadow: 0 0 14px rgba(0, 243, 255, 0.65);
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn-secondary {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #00f3ff;
+            background: rgba(15, 10, 35, 0.85);
+            border: 2px solid rgba(0, 243, 255, 0.55);
+            border-radius: 50px;
+            padding: 14px 30px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0, 243, 255, 0.18);
+            border-color: #ffffff;
+            transform: scale(1.04);
+        }
+
+        .hud-box {
+            background: rgba(10, 6, 28, 0.72);
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            border-radius: 14px;
+            padding: 10px 18px;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.45);
+        }
+
+        .hud-label {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #8f9bb3;
+            font-weight: 700;
+        }
+
+        .hud-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.3rem, 2.5vw, 1.9rem);
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+        }
+
+        /* Bottom Boost Gauge */
+        .hud-bottom {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 6px;
+        }
+
+        .boost-container {
+            width: 100%;
+            max-width: 440px;
+            background: rgba(10, 6, 28, 0.8);
+            border: 1.5px solid rgba(0, 243, 255, 0.45);
+            border-radius: 16px;
+            padding: 10px 16px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+        }
+
+        .boost-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+        }
+
+        #boost-status-text {
+            color: #00f3ff;
+            font-weight: 700;
+        }
+
+        #boost-timer-text {
+            color: #ffbe0b;
+            font-weight: 900;
+            font-size: 1rem;
+        }
+
+        .boost-bar-bg {
+            width: 100%;
+            height: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #boost-bar-fill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #00f3ff 0%, #ff007f 65%, #ffbe0b 100%);
+            border-radius: 10px;
+            transition: width 0.05s linear;
+            box-shadow: 0 0 14px rgba(0, 243, 255, 0.8);
+        }
+
+        .boost-ticks {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: space-evenly;
+            pointer-events: none;
+        }
+
+        .boost-tick {
+            width: 2px;
+            height: 100%;
+            background: rgba(7, 3, 18, 0.65);
+        }
+
+        /* Game Over Stats */
+        .stats-summary {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .stat-pill {
+            background: rgba(0, 243, 255, 0.1);
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            border-radius: 14px;
+            padding: 14px 26px;
+            min-width: 140px;
+        }
+
+        /* Audio Mute Button */
+        #mute-btn {
+            position: absolute;
+            top: 16px;
+            right: 28px;
+            z-index: 25;
+            background: rgba(15, 10, 35, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #fff;
+            border-radius: 20px;
+            padding: 5px 12px;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: background 0.2s;
+        }
+
+        #mute-btn:hover {
+            background: rgba(255, 0, 127, 0.4);
+        }
+
+        @media (max-width: 600px) {
+            #hud {
+                padding: 12px 14px;
+            }
+            .hud-center-level {
+                min-width: 140px;
+                padding: 6px 12px;
+            }
+            .controls-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+                margin-bottom: 16px;
+            }
+            .control-card {
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Main 3D/Pseudo-3D Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Sound Toggle -->
+    <button id="mute-btn" title="Toggle Audio">🔊 AUDIO ON</button>
+
+    <!-- Celebratory Level Up / Clear Banner -->
+    <div id="level-banner">
+        <div id="level-banner-title">LEVEL 1 CLEAR!</div>
+        <div id="level-banner-sub">NEXT: LEVEL 2 (20.0s)</div>
+    </div>
+
+    <!-- Active Gameplay HUD -->
+    <div id="hud" class="hidden">
+        <div class="hud-top">
+            <div class="hud-box">
+                <div class="hud-label">Score</div>
+                <div class="hud-value" id="hud-score">0</div>
+            </div>
+
+            <div class="hud-center-level">
+                <div class="level-badge" id="hud-level-badge">LEVEL 1 / 10</div>
+                <div class="level-timer" id="hud-level-timer">10.0s</div>
+                <div class="level-progress-bg">
+                    <div id="level-progress-fill"></div>
+                </div>
+            </div>
+
+            <div class="hud-box" style="text-align: right; margin-top: 26px;">
+                <div class="hud-label">Speed</div>
+                <div class="hud-value"><span id="hud-speed">0</span> <span style="font-size: 0.9rem; color: #00f3ff;">KM/H</span></div>
+            </div>
+        </div>
+
+        <div class="hud-bottom">
+            <div class="boost-container" id="boost-box">
+                <div class="boost-header">
+                    <span id="boost-status-text">HOLD SPACE FOR TURBO</span>
+                    <span id="boost-timer-text">3.0s / 3.0s</span>
+                </div>
+                <div class="boost-bar-bg">
+                    <div id="boost-bar-fill"></div>
+                    <!-- 1s and 2s divider ticks -->
+                    <div class="boost-ticks">
+                        <div class="boost-tick"></div>
+                        <div class="boost-tick"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Start Screen Overlay -->
+    <div id="start-screen" class="overlay">
+        <h1>NEON HORIZON</h1>
+        <p class="subtitle">Conquer all 10 cyber levels (10s to 100s). Steer around hazards with your trackpad or leap over them with Spacebar!</p>
+
+        <div class="controls-grid">
+            <div class="control-card">
+                <span class="control-icon">🖱️</span>
+                <div class="control-title">Trackpad Steer</div>
+                <div class="control-desc">Slide left or right across your trackpad to weave into open lanes. Every wave is 100% dodgeable!</div>
+            </div>
+            <div class="control-card">
+                <span class="control-icon">⬆️</span>
+                <div class="control-title">Tap Space: Jump</div>
+                <div class="control-desc">Press Spacebar to vault over laser barriers and plasma cones for bonus points.</div>
+            </div>
+            <div class="control-card">
+                <span class="control-icon">🔥</span>
+                <div class="control-title">Hold Space: 3s Boost</div>
+                <div class="control-desc">Hold Spacebar for up to <strong>3.0 seconds</strong> of turbo overdrive! Recharges when released or via cyan orbs.</div>
+            </div>
+        </div>
+
+        <div class="level-select-wrap">
+            <div class="level-select-label">Select Starting Level (Duration = Level × 10s)</div>
+            <div class="level-pills" id="start-level-pills"></div>
+        </div>
+
+        <button id="start-btn" type="button" class="btn-arcade">START LEVEL 1</button>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-screen" class="overlay hidden">
+        <h1 style="background: linear-gradient(90deg, #ff2a55, #ffbe0b); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">SYSTEM CRASH</h1>
+        <p class="subtitle" id="crash-reason">You collided with a highway barrier!</p>
+
+        <div class="stats-summary">
+            <div class="stat-pill">
+                <div class="hud-label">Reached</div>
+                <div class="hud-value" id="final-level" style="color: #ff007f;">LVL 1</div>
+            </div>
+            <div class="stat-pill">
+                <div class="hud-label">Final Score</div>
+                <div class="hud-value" id="final-score">0</div>
+            </div>
+            <div class="stat-pill">
+                <div class="hud-label">Best Score</div>
+                <div class="hud-value" id="best-score" style="color: #ffbe0b;">0</div>
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button id="retry-level-btn" class="btn-arcade">RETRY LEVEL 1 (SPACE)</button>
+            <button id="restart-lvl1-btn" class="btn-secondary">RESTART FROM LEVEL 1</button>
+        </div>
+    </div>
+
+    <!-- Victory Screen Overlay (All 10 Levels Complete!) -->
+    <div id="victory-screen" class="overlay hidden">
+        <h1 style="background: linear-gradient(90deg, #00f3ff, #ffbe0b, #ff007f); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">HORIZON CONQUERED!</h1>
+        <p class="subtitle">Incredible driving! You survived all 10 cyber levels through the 100-second finale.</p>
+
+        <div class="stats-summary">
+            <div class="stat-pill">
+                <div class="hud-label">Status</div>
+                <div class="hud-value" style="color: #00f3ff;">10 / 10</div>
+            </div>
+            <div class="stat-pill">
+                <div class="hud-label">Champion Score</div>
+                <div class="hud-value" id="victory-score">0</div>
+            </div>
+            <div class="stat-pill">
+                <div class="hud-label">Best Score</div>
+                <div class="hud-value" id="victory-best" style="color: #ffbe0b;">0</div>
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button id="victory-replay-btn" class="btn-arcade">PLAY AGAIN (LEVEL 1)</button>
+            <button id="victory-menu-btn" class="btn-secondary">LEVEL SELECT</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * NEON HORIZON: JUMP & BOOST RACER
+ * Complete Pseudo-3D Arcade Racing Engine with Web Audio API Synthesizer
+ */
+
+// ==========================================
+// 1. WEB AUDIO API SOUND ENGINE
+// ==========================================
+class SoundEngine {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.engineOsc = null;
+        this.engineGain = null;
+        this.boostOsc = null;
+        this.boostGain = null;
+        this.initialized = false;
+    }
+
+    init() {
+        if (this.initialized) return;
+        try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioContext();
+
+            // Continuous Engine Hum
+            this.engineOsc = this.ctx.createOscillator();
+            this.engineGain = this.ctx.createGain();
+            this.engineOsc.type = 'sawtooth';
+            this.engineOsc.frequency.value = 55;
+
+            // Lowpass filter to make engine warm and deep
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 220;
+
+            this.engineGain.gain.value = 0.0;
+            this.engineOsc.connect(filter);
+            filter.connect(this.engineGain);
+            this.engineGain.connect(this.ctx.destination);
+            this.engineOsc.start();
+
+            // Turbo Boost Turbine Whine
+            this.boostOsc = this.ctx.createOscillator();
+            this.boostGain = this.ctx.createGain();
+            this.boostOsc.type = 'triangle';
+            this.boostOsc.frequency.value = 180;
+            this.boostGain.gain.value = 0.0;
+
+            this.boostOsc.connect(this.boostGain);
+            this.boostGain.connect(this.ctx.destination);
+            this.boostOsc.start();
+
+            this.initialized = true;
+        } catch (e) {
+            console.warn("Web Audio API not supported:", e);
+        }
+    }
+
+    updateEngine(speedRatio, isBoosting, isPlaying) {
+        if (!this.initialized || this.muted || !isPlaying) {
+            if (this.engineGain) this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+            if (this.boostGain) this.boostGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+            return;
+        }
+
+        const now = this.ctx.currentTime;
+        const baseFreq = 48 + speedRatio * 75 + (isBoosting ? 42 : 0);
+        this.engineOsc.frequency.setTargetAtTime(baseFreq, now, 0.05);
+        this.engineGain.gain.setTargetAtTime(0.08, now, 0.08);
+
+        if (isBoosting) {
+            this.boostOsc.frequency.setTargetAtTime(280 + speedRatio * 180, now, 0.06);
+            this.boostGain.gain.setTargetAtTime(0.09, now, 0.05);
+        } else {
+            this.boostGain.gain.setTargetAtTime(0.0, now, 0.08);
+        }
+    }
+
+    playJump() {
+        if (!this.initialized || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.22);
+
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+    }
+
+    playOrb() {
+        if (!this.initialized || this.muted) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, now); // D5
+        osc.frequency.setValueAtTime(880, now + 0.07); // A5
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.23);
+    }
+
+    playLevelUp(isFinalVictory = false) {
+        if (!this.initialized || this.muted) return;
+        const now = this.ctx.currentTime;
+        const notes = isFinalVictory
+            ? [523.25, 659.25, 783.99, 1046.50, 1318.51]
+            : [440, 554.37, 659.25, 880];
+
+        notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            const start = now + idx * 0.08;
+            osc.frequency.setValueAtTime(freq, start);
+
+            gain.gain.setValueAtTime(0.15, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.36);
+        });
+    }
+
+    playCrash() {
+        if (!this.initialized || this.muted) return;
+        const now = this.ctx.currentTime;
+        // White noise burst + low thud
+        const bufferSize = this.ctx.sampleRate * 0.45;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.12));
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(600, now);
+        filter.frequency.linearRampToValueAtTime(90, now + 0.4);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted && this.initialized) {
+            this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
+            this.boostGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
+        }
+        return this.muted;
+    }
+}
+
+// ==========================================
+// 2. GAME CONFIGURATION & STATE
+// ==========================================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const sound = new SoundEngine();
+
+// DOM Elements
+const startScreen = document.getElementById('start-screen');
+const gameoverScreen = document.getElementById('gameover-screen');
+const victoryScreen = document.getElementById('victory-screen');
+const hud = document.getElementById('hud');
+const hudScore = document.getElementById('hud-score');
+const hudSpeed = document.getElementById('hud-speed');
+const hudLevelBadge = document.getElementById('hud-level-badge');
+const hudLevelTimer = document.getElementById('hud-level-timer');
+const levelProgressFill = document.getElementById('level-progress-fill');
+const levelBanner = document.getElementById('level-banner');
+const levelBannerTitle = document.getElementById('level-banner-title');
+const levelBannerSub = document.getElementById('level-banner-sub');
+const boostBarFill = document.getElementById('boost-bar-fill');
+const boostTimerText = document.getElementById('boost-timer-text');
+const boostStatusText = document.getElementById('boost-status-text');
+const boostBox = document.getElementById('boost-box');
+const muteBtn = document.getElementById('mute-btn');
+const startBtn = document.getElementById('start-btn');
+const retryLevelBtn = document.getElementById('retry-level-btn');
+
+// Constants
+const TOTAL_LEVELS = 10;            // 10 structured levels
+const MAX_BOOST_TIME = 3.0;         // Strictly 3.0 seconds maximum boost
+const BOOST_RECHARGE_RATE = 0.72;   // Recharges smoothly when not boosting
+const GRAVITY = 2800;               // Jump gravity
+const JUMP_VELOCITY = 940;          // Initial upward jump velocity
+const ROAD_HALF_WIDTH = 1.0;        // Normalized track width (-1.0 to +1.0)
+const DRAW_DISTANCE = 1800;         // Extended Z depth so far-spaced waves appear early
+
+// Level Color Themes (Escalating synthwave atmosphere across 10 levels)
+const LEVEL_THEMES = [
+    { skyTop: '#050111', skyMid: '#19073b', skyBot: '#4b0d59', rail: '#00f3ff', sunTop: '#ffbe0b', sunBot: '#ff007f' }, // Lvl 1
+    { skyTop: '#040617', skyMid: '#0d1b4a', skyBot: '#1e3a8a', rail: '#38bdf8', sunTop: '#fde047', sunBot: '#f43f5e' }, // Lvl 2
+    { skyTop: '#0b0217', skyMid: '#2a0845', skyBot: '#641e6e', rail: '#e879f9', sunTop: '#fbbf24', sunBot: '#ec4899' }, // Lvl 3
+    { skyTop: '#021214', skyMid: '#06373a', skyBot: '#0f766e', rail: '#2dd4bf', sunTop: '#fef08a', sunBot: '#f97316' }, // Lvl 4
+    { skyTop: '#140312', skyMid: '#3b072e', skyBot: '#831843', rail: '#fb7185', sunTop: '#fde047', sunBot: '#e11d48' }, // Lvl 5
+    { skyTop: '#08031a', skyMid: '#1e1054', skyBot: '#4338ca', rail: '#818cf8', sunTop: '#facc15', sunBot: '#db2777' }, // Lvl 6
+    { skyTop: '#120602', skyMid: '#3d1507', skyBot: '#7c2d12', rail: '#fb923c', sunTop: '#fef08a', sunBot: '#ef4444' }, // Lvl 7
+    { skyTop: '#03110b', skyMid: '#063824', skyBot: '#047857', rail: '#34d399', sunTop: '#fde047', sunBot: '#06b6d4' }, // Lvl 8
+    { skyTop: '#14021c', skyMid: '#3b0754', skyBot: '#701a75', rail: '#f0abfc', sunTop: '#ffffff', sunBot: '#ff007f' }, // Lvl 9
+    { skyTop: '#140108', skyMid: '#45041a', skyBot: '#881337', rail: '#ffbe0b', sunTop: '#ffffff', sunBot: '#ff2a55' }  // Lvl 10 Finale
+];
+
+// Game State
+let state = {
+    mode: 'START', // 'START', 'PLAYING', 'GAMEOVER', 'VICTORY'
+    selectedStartLevel: 1,
+    currentLevel: 1,
+    levelDuration: 10,
+    levelTimeRemaining: 10,
+    levelTransitionTimer: 0, // Safe grace period & banner display on level up
+
+    score: 0,
+    bestScore: parseInt(localStorage.getItem('neonHorizonBest') || '0', 10),
+    distance: 0,
+    speed: 0,
+    baseMaxSpeed: 680,
+    targetSteerX: 0,     // Controlled by trackpad/mouse (-1 to 1)
+    playerX: 0,          // Smoothed player X (-1 to 1)
+    playerY: 0,          // Jump height in pixels (0 = ground)
+    playerVy: 0,         // Vertical velocity
+    isGrounded: true,
+    rollAngle: 0,        // Car banking tilt when steering
+
+    // Boost Mechanics
+    spaceHeld: false,
+    boostRemaining: MAX_BOOST_TIME,
+    isBoosting: false,
+    boostExhaustedLock: false,
+
+    // World Objects & Visuals
+    objects: [],
+    particles: [],
+    speedLines: [],
+    roadScroll: 0,
+    nextSpawnZ: 600,
+    shakeIntensity: 0,
+    fovMultiplier: 1.0,
+    lastTime: 0,
+    sunPulse: 0
+};
+
+// Build Level Selector Pills on Start Screen
+function initLevelSelector() {
+    const container = document.getElementById('start-level-pills');
+    container.innerHTML = '';
+    for (let lvl = 1; lvl <= TOTAL_LEVELS; lvl++) {
+        const btn = document.createElement('button');
+        btn.className = 'lvl-pill' + (lvl === state.selectedStartLevel ? ' active' : '');
+        btn.textContent = `L${lvl} (${lvl * 10}s)`;
+        btn.addEventListener('click', () => {
+            state.selectedStartLevel = lvl;
+            document.querySelectorAll('.lvl-pill').forEach((el, idx) => {
+                el.classList.toggle('active', idx + 1 === lvl);
+            });
+            startBtn.textContent = `START LEVEL ${lvl}`;
+        });
+        container.appendChild(btn);
+    }
+}
+initLevelSelector();
+
+// ==========================================
+// 3. RESIZE & RESPONSIVE CANVAS
+// ==========================================
+let width = 0;
+let height = 0;
+
+function resizeCanvas() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// ==========================================
+// 4. INPUT HANDLING (TRACKPAD + SPACEBAR)
+// ==========================================
+
+// Trackpad / Mouse Steering
+function updateSteeringFromClientX(clientX) {
+    // Map cursor across central 76% of screen so edges are easy to reach comfortably on a trackpad
+    const activeMargin = width * 0.12;
+    const usableWidth = Math.max(100, width - activeMargin * 2);
+    const normalized = ((clientX - activeMargin) / usableWidth) * 2 - 1;
+    state.targetSteerX = Math.max(-0.92, Math.min(0.92, normalized));
+}
+
+window.addEventListener('mousemove', (e) => {
+    updateSteeringFromClientX(e.clientX);
+});
+
+// Touch fallback for mobile/tablet trackpad simulation
+window.addEventListener('touchmove', (e) => {
+    if (e.touches.length > 0) {
+        updateSteeringFromClientX(e.touches[0].clientX);
+    }
+}, { passive: true });
+
+window.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 0) {
+        updateSteeringFromClientX(e.touches[0].clientX);
+    }
+    if (state.mode === 'PLAYING') {
+        triggerJump();
+        state.spaceHeld = true;
+    }
+}, { passive: true });
+
+window.addEventListener('touchend', () => {
+    state.spaceHeld = false;
+    state.boostExhaustedLock = false;
+});
+
+// Spacebar & Enter Handling (Jump, Boost, and Overlay Shortcuts)
+window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'Enter') {
+        // Allow native keyboard activation if a specific button is focused
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if (activeTag === 'BUTTON' && document.activeElement !== startBtn) {
+            return;
+        }
+
+        e.preventDefault(); // Prevent page scroll or accidental double-click
+
+        if (state.mode === 'START') {
+            startGame(state.selectedStartLevel);
+            return;
+        }
+        if (state.mode === 'GAMEOVER') {
+            startGame(state.currentLevel);
+            return;
+        }
+        if (state.mode === 'VICTORY') {
+            startGame(1);
+            return;
+        }
+
+        // Initial Space press during gameplay triggers Jump!
+        if (e.code === 'Space') {
+            if (!e.repeat && !state.spaceHeld) {
+                triggerJump();
+            }
+            state.spaceHeld = true;
+        }
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') {
+        e.preventDefault();
+        state.spaceHeld = false;
+        state.boostExhaustedLock = false;
+    }
+});
+
+function triggerJump() {
+    if (state.isGrounded && state.mode === 'PLAYING') {
+        state.playerVy = JUMP_VELOCITY;
+        state.isGrounded = false;
+        sound.playJump();
+        spawnJumpDust(state.playerX);
+    }
+}
+
+// Button Event Listeners (Click + Pointerdown fallback for trackpad/touch reliability)
+function handleStartButtonPress(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (document.activeElement) document.activeElement.blur();
+    startGame(state.selectedStartLevel);
+}
+startBtn.addEventListener('click', handleStartButtonPress);
+
+retryLevelBtn.addEventListener('click', () => startGame(state.currentLevel));
+document.getElementById('restart-lvl1-btn').addEventListener('click', () => startGame(1));
+document.getElementById('victory-replay-btn').addEventListener('click', () => startGame(1));
+document.getElementById('victory-menu-btn').addEventListener('click', () => {
+    victoryScreen.classList.add('hidden');
+    startScreen.classList.remove('hidden');
+    state.mode = 'START';
+});
+
+muteBtn.addEventListener('click', () => {
+    const isMuted = sound.toggleMute();
+    muteBtn.textContent = isMuted ? '🔇 AUDIO OFF' : '🔊 AUDIO ON';
+});
+
+// ==========================================
+// 5. GAMEPLAY LIFECYCLE & SPAWNING
+// ==========================================
+function getLevelBaseSpeed(level) {
+    // Smooth speed escalation from Level 1 (660) to Level 10 (1065)
+    return 660 + (level - 1) * 45;
+}
+
+function showLevelBanner(title, subtitle, duration = 2.4) {
+    levelBannerTitle.textContent = title;
+    levelBannerSub.textContent = subtitle;
+    levelBanner.classList.add('show');
+    state.levelTransitionTimer = duration;
+}
+
+function startGame(startLevel = 1) {
+    sound.init();
+    if (sound.ctx && sound.ctx.state === 'suspended') {
+        sound.ctx.resume();
+    }
+
+    state.mode = 'PLAYING';
+    state.currentLevel = startLevel;
+    state.levelDuration = startLevel * 10;
+    state.levelTimeRemaining = state.levelDuration;
+
+    state.score = 0;
+    state.distance = 0;
+    state.baseMaxSpeed = getLevelBaseSpeed(startLevel);
+    state.speed = state.baseMaxSpeed * 0.72;
+    state.playerX = state.targetSteerX;
+    state.playerY = 0;
+    state.playerVy = 0;
+    state.isGrounded = true;
+    state.rollAngle = 0;
+
+    state.spaceHeld = false;
+    state.boostRemaining = MAX_BOOST_TIME;
+    state.isBoosting = false;
+    state.boostExhaustedLock = false;
+
+    state.objects = [];
+    state.particles = [];
+    state.speedLines = [];
+    state.nextSpawnZ = 650;
+    state.shakeIntensity = 0;
+    state.fovMultiplier = 1.0;
+
+    // Pre-populate well-spaced starter waves down the road
+    for (let z = 850; z <= DRAW_DISTANCE; z += 640) {
+        spawnWave(z);
+    }
+
+    startScreen.classList.add('hidden');
+    gameoverScreen.classList.add('hidden');
+    victoryScreen.classList.add('hidden');
+    hud.classList.remove('hidden');
+
+    showLevelBanner(`LEVEL ${startLevel}`, `SURVIVE ${state.levelDuration}.0 SECONDS`, 2.0);
+}
+
+function advanceToNextLevel() {
+    if (state.currentLevel >= TOTAL_LEVELS) {
+        triggerVictory();
+        return;
+    }
+
+    // Bonus points for clearing the level
+    state.score += state.currentLevel * 500;
+    const clearedLevel = state.currentLevel;
+
+    state.currentLevel += 1;
+    state.levelDuration = state.currentLevel * 10;
+    state.levelTimeRemaining = state.levelDuration;
+    state.baseMaxSpeed = getLevelBaseSpeed(state.currentLevel);
+
+    // Full turbo boost refill & clear immediate obstacles for smooth transition
+    state.boostRemaining = MAX_BOOST_TIME;
+    state.boostExhaustedLock = false;
+    state.objects = state.objects.filter(obj => obj.z > 750 || obj.type === 'ORB');
+    state.nextSpawnZ = Math.max(state.nextSpawnZ, 680);
+
+    sound.playLevelUp(false);
+    showLevelBanner(
+        `LEVEL ${clearedLevel} CLEAR!`,
+        `NEXT: LEVEL ${state.currentLevel} (${state.levelDuration}s)`,
+        2.6
+    );
+}
+
+function triggerVictory() {
+    state.mode = 'VICTORY';
+    state.isBoosting = false;
+    state.spaceHeld = false;
+    state.score += 5000; // Grand champion bonus
+    sound.playLevelUp(true);
+    sound.updateEngine(0, false, false);
+
+    const finalScoreInt = Math.floor(state.score);
+    if (finalScoreInt > state.bestScore) {
+        state.bestScore = finalScoreInt;
+        localStorage.setItem('neonHorizonBest', state.bestScore.toString());
+    }
+
+    document.getElementById('victory-score').textContent = finalScoreInt.toLocaleString();
+    document.getElementById('victory-best').textContent = state.bestScore.toLocaleString();
+
+    levelBanner.classList.remove('show');
+    hud.classList.add('hidden');
+    victoryScreen.classList.remove('hidden');
+}
+
+function endGame(reasonText) {
+    state.mode = 'GAMEOVER';
+    state.isBoosting = false;
+    state.spaceHeld = false;
+    sound.playCrash();
+    sound.updateEngine(0, false, false);
+
+    const finalScoreInt = Math.floor(state.score);
+    if (finalScoreInt > state.bestScore) {
+        state.bestScore = finalScoreInt;
+        localStorage.setItem('neonHorizonBest', state.bestScore.toString());
+    }
+
+    document.getElementById('crash-reason').textContent = reasonText;
+    document.getElementById('final-level').textContent = `LVL ${state.currentLevel} / 10`;
+    document.getElementById('final-score').textContent = finalScoreInt.toLocaleString();
+    document.getElementById('best-score').textContent = state.bestScore.toLocaleString();
+    retryLevelBtn.textContent = `RETRY LEVEL ${state.currentLevel} (SPACE)`;
+
+    levelBanner.classList.remove('show');
+    hud.classList.add('hidden');
+    gameoverScreen.classList.remove('hidden');
+}
+
+/**
+ * Spawns a single obstacle wave at zPos.
+ * GUARANTEE: Every single wave leaves at least 1 or 2 of the 3 lanes completely open,
+ * so EVERY obstacle can be 100% dodged horizontally by steering OR jumped over with Spacebar.
+ */
+function spawnWave(zPos) {
+    const lanes = [-0.62, 0, 0.62];
+    const shuffled = [...lanes].sort(() => Math.random() - 0.5);
+    const pattern = Math.random();
+
+    if (pattern < 0.42) {
+        // Pattern A: 2 lanes blocked with jumpable laser barriers, 1 lane guaranteed completely open!
+        const openLane = shuffled[0];
+        lanes.forEach(laneX => {
+            if (laneX !== openLane) {
+                state.objects.push({
+                    type: 'BARRIER',
+                    x: laneX,
+                    z: zPos,
+                    width: 0.46,
+                    height: 52, // Jumpable with Spacebar!
+                    passed: false
+                });
+            }
+        });
+        // Place a cyan boost orb either in the open lane OR floating above a barrier to reward jumping
+        const rewardJump = Math.random() > 0.45;
+        state.objects.push({
+            type: 'ORB',
+            x: rewardJump ? shuffled[1] : openLane,
+            yOffset: rewardJump ? 76 : 12,
+            z: zPos,
+            width: 0.26,
+            collected: false
+        });
+    } else if (pattern < 0.74) {
+        // Pattern B: Single wide barrier in 1 lane + 1 pylon in another lane, leaving 1 lane wide open!
+        state.objects.push({
+            type: 'BARRIER',
+            x: shuffled[0],
+            z: zPos,
+            width: 0.46,
+            height: 52,
+            passed: false
+        });
+        if (state.currentLevel >= 2) {
+            state.objects.push({
+                type: 'PYLON',
+                x: shuffled[1],
+                z: zPos,
+                width: 0.30,
+                height: 62,
+                passed: false
+            });
+        }
+        // Open lane is shuffled[2]
+        state.objects.push({
+            type: 'ORB',
+            x: shuffled[2],
+            yOffset: 12,
+            z: zPos,
+            width: 0.26,
+            collected: false
+        });
+    } else {
+        // Pattern C: Single lane pylon hazard with 2 completely open lanes!
+        state.objects.push({
+            type: 'PYLON',
+            x: shuffled[0],
+            z: zPos,
+            width: 0.32,
+            height: 62,
+            passed: false
+        });
+        state.objects.push({
+            type: 'ORB',
+            x: shuffled[1],
+            yOffset: 12,
+            z: zPos,
+            width: 0.26,
+            collected: false
+        });
+    }
+}
+
+// ==========================================
+// 6. PARTICLES & VISUAL EFFECTS
+// ==========================================
+function spawnJumpDust(xNorm) {
+    for (let i = 0; i < 16; i++) {
+        state.particles.push({
+            x: xNorm + (Math.random() - 0.5) * 0.25,
+            y: 4,
+            z: 55,
+            vx: (Math.random() - 0.5) * 0.8,
+            vy: 40 + Math.random() * 90,
+            vz: -80 - Math.random() * 100,
+            life: 0.45,
+            maxLife: 0.45,
+            color: i % 2 === 0 ? '#00f3ff' : '#ffffff',
+            size: 5 + Math.random() * 5
+        });
+    }
+}
+
+function spawnBoostFlame(xNorm, yHeight) {
+    for (let i = 0; i < 3; i++) {
+        const offset = (i - 1) * 0.08;
+        state.particles.push({
+            x: xNorm + offset + (Math.random() - 0.5) * 0.03,
+            y: yHeight + 16,
+            z: 48,
+            vx: (Math.random() - 0.5) * 0.15,
+            vy: (Math.random() - 0.5) * 25,
+            vz: -350 - Math.random() * 150,
+            life: 0.22,
+            maxLife: 0.22,
+            color: Math.random() > 0.35 ? '#00f3ff' : '#ffbe0b',
+            size: 7 + Math.random() * 6
+        });
+    }
+}
+
+function spawnOrbBurst(xNorm, yHeight) {
+    for (let i = 0; i < 18; i++) {
+        const angle = (Math.PI * 2 * i) / 18;
+        state.particles.push({
+            x: xNorm,
+            y: yHeight + 25,
+            z: 60,
+            vx: Math.cos(angle) * 0.85,
+            vy: Math.sin(angle) * 180,
+            vz: 0,
+            life: 0.4,
+            maxLife: 0.4,
+            color: '#00f3ff',
+            size: 6
+        });
+    }
+}
+
+// ==========================================
+// 7. UPDATE SIMULATION LOOP
+// ==========================================
+function update(dt) {
+    state.sunPulse += dt * 2.5;
+
+    if (state.mode !== 'PLAYING') {
+        // Gentle idle road scroll on non-playing screens
+        state.roadScroll = (state.roadScroll + 260 * dt) % 200;
+        return;
+    }
+
+    // 0. Level Banner & Countdown Timer
+    if (state.levelTransitionTimer > 0) {
+        state.levelTransitionTimer -= dt;
+        if (state.levelTransitionTimer <= 0) {
+            levelBanner.classList.remove('show');
+        }
+    }
+
+    state.levelTimeRemaining -= dt;
+    if (state.levelTimeRemaining <= 0) {
+        state.levelTimeRemaining = 0;
+        advanceToNextLevel();
+        if (state.mode !== 'PLAYING') return;
+    }
+
+    // 1. Level-based Base Speed
+    state.baseMaxSpeed = getLevelBaseSpeed(state.currentLevel);
+
+    // 2. Boost Timer Logic (Strict 3.0s limit!)
+    if (state.spaceHeld && !state.boostExhaustedLock && state.boostRemaining > 0) {
+        state.isBoosting = true;
+        state.boostRemaining -= dt;
+        if (state.boostRemaining <= 0) {
+            state.boostRemaining = 0;
+            state.isBoosting = false;
+            state.boostExhaustedLock = true; // Must release spacebar or wait
+        }
+    } else {
+        state.isBoosting = false;
+        // Recharge boost smoothly when not boosting
+        if (state.boostRemaining < MAX_BOOST_TIME) {
+            state.boostRemaining = Math.min(MAX_BOOST_TIME, state.boostRemaining + BOOST_RECHARGE_RATE * dt);
+        }
+    }
+
+    // 3. Velocity & Camera FOV / Shake
+    const targetSpeed = state.isBoosting ? state.baseMaxSpeed * 1.52 : state.baseMaxSpeed;
+    state.speed += (targetSpeed - state.speed) * Math.min(1, dt * 6.5);
+
+    const targetFov = state.isBoosting ? 1.16 : 1.0;
+    state.fovMultiplier += (targetFov - state.fovMultiplier) * Math.min(1, dt * 8);
+
+    if (state.isBoosting) {
+        state.shakeIntensity = 3.5;
+        spawnBoostFlame(state.playerX, state.playerY);
+        if (Math.random() < 0.65) {
+            state.speedLines.push({
+                angle: Math.random() * Math.PI * 2,
+                dist: 0.22 + Math.random() * 0.25,
+                length: 60 + Math.random() * 110,
+                speed: 900 + Math.random() * 600,
+                alpha: 0.75
+            });
+        }
+    } else {
+        state.shakeIntensity = Math.max(0, state.shakeIntensity - dt * 18);
+    }
+
+    // 4. Trackpad Steering Interpolation
+    const prevX = state.playerX;
+    state.playerX += (state.targetSteerX - state.playerX) * Math.min(1, dt * 14);
+    const dx = (state.playerX - prevX) / Math.max(0.001, dt);
+    state.rollAngle += ((dx * 0.065) - state.rollAngle) * Math.min(1, dt * 12);
+
+    // 5. Jump Physics
+    if (!state.isGrounded) {
+        state.playerY += state.playerVy * dt;
+        state.playerVy -= GRAVITY * dt;
+
+        if (state.playerY <= 0) {
+            state.playerY = 0;
+            state.playerVy = 0;
+            state.isGrounded = true;
+            spawnJumpDust(state.playerX);
+        }
+    }
+
+    // 6. Forward Progression & Score
+    const dz = state.speed * dt;
+    state.distance += dz;
+    state.roadScroll = (state.roadScroll + dz) % 200;
+    state.score += dz * (state.isBoosting ? 0.22 : 0.1);
+
+    // 7. Spawn New Waves (Generous spacing so waves are well separated & easy to read)
+    state.nextSpawnZ -= dz;
+    if (state.nextSpawnZ <= 0) {
+        spawnWave(DRAW_DISTANCE);
+        // Much wider spacing (600 to 780 units) for clean reaction & landing windows
+        const spacing = Math.max(600, 780 - (state.currentLevel - 1) * 18);
+        state.nextSpawnZ = spacing;
+    }
+
+    // 8. Update World Objects & Collision Detection
+    const playerZ = 60;
+    const playerHalfWidth = 0.14; // Forgiving horizontal hitbox for smooth lane dodging
+
+    for (let i = state.objects.length - 1; i >= 0; i--) {
+        const obj = state.objects[i];
+        obj.z -= dz;
+
+        // Check Collision near player Z plane
+        if (obj.z <= playerZ + 20 && obj.z >= playerZ - 20) {
+            const horizontalOverlap = Math.abs(state.playerX - obj.x) < (playerHalfWidth + obj.width * 0.42);
+
+            if (obj.type === 'ORB' && !obj.collected) {
+                const verticalOverlap = Math.abs((state.playerY + 25) - (obj.yOffset + 20)) < 56;
+                if (horizontalOverlap && verticalOverlap) {
+                    obj.collected = true;
+                    state.boostRemaining = Math.min(MAX_BOOST_TIME, state.boostRemaining + 1.2); // +1.2s boost recharge!
+                    state.score += 250;
+                    sound.playOrb();
+                    spawnOrbBurst(obj.x, obj.yOffset);
+                }
+            } else if (obj.type !== 'ORB') {
+                // Obstacle collision: Safe if player jumped higher than obstacle height!
+                if (horizontalOverlap && state.playerY < obj.height - 10) {
+                    endGame(`Crashed on Level ${state.currentLevel}! Steer into an open lane or press Space to jump.`);
+                    return;
+                } else if (!obj.passed && obj.z < playerZ) {
+                    // Bonus points for clean jump over obstacle!
+                    obj.passed = true;
+                    if (state.playerY >= obj.height - 10 && horizontalOverlap) {
+                        state.score += 150;
+                    }
+                }
+            }
+        }
+
+        if (obj.z < -40) {
+            state.objects.splice(i, 1);
+        }
+    }
+
+    // 9. Update Particles & Speed Lines
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        p.life -= dt;
+        if (p.life <= 0) state.particles.splice(i, 1);
+    }
+
+    for (let i = state.speedLines.length - 1; i >= 0; i--) {
+        const sl = state.speedLines[i];
+        sl.dist += (sl.speed / width) * dt;
+        sl.alpha -= dt * 2.2;
+        if (sl.alpha <= 0 || sl.dist > 1.2) state.speedLines.splice(i, 1);
+    }
+
+    // 10. Update Audio & HUD
+    const speedRatio = Math.min(1, (state.speed - 450) / 1100);
+    sound.updateEngine(speedRatio, state.isBoosting, true);
+    updateHUD();
+}
+
+function updateHUD() {
+    hudScore.textContent = Math.floor(state.score).toLocaleString();
+    hudSpeed.textContent = Math.floor(state.speed * 0.34);
+
+    // Level HUD & Countdown Timer
+    hudLevelBadge.textContent = `LEVEL ${state.currentLevel} / ${TOTAL_LEVELS}`;
+    hudLevelTimer.textContent = `${Math.max(0, state.levelTimeRemaining).toFixed(1)}s`;
+    const levelPct = Math.min(100, Math.max(0, ((state.levelDuration - state.levelTimeRemaining) / state.levelDuration) * 100));
+    levelProgressFill.style.width = `${levelPct}%`;
+
+    const pct = (state.boostRemaining / MAX_BOOST_TIME) * 100;
+    boostBarFill.style.width = `${pct}%`;
+    boostTimerText.textContent = `${state.boostRemaining.toFixed(1)}s / 3.0s`;
+
+    if (state.isBoosting) {
+        boostStatusText.textContent = "🔥 TURBO OVERDRIVE ACTIVE!";
+        boostStatusText.style.color = "#ffbe0b";
+        boostBox.style.borderColor = "#ffbe0b";
+        boostBox.style.boxShadow = "0 0 25px rgba(255, 190, 11, 0.7)";
+    } else if (state.boostRemaining < 0.35) {
+        boostStatusText.textContent = "RECHARGING CORE...";
+        boostStatusText.style.color = "#ff2a55";
+        boostBox.style.borderColor = "rgba(255, 42, 85, 0.6)";
+        boostBox.style.boxShadow = "0 6px 24px rgba(0, 0, 0, 0.6)";
+    } else {
+        boostStatusText.textContent = "HOLD SPACE FOR TURBO";
+        boostStatusText.style.color = "#00f3ff";
+        boostBox.style.borderColor = "rgba(0, 243, 255, 0.45)";
+        boostBox.style.boxShadow = "0 6px 24px rgba(0, 0, 0, 0.6)";
+    }
+}
+
+// ==========================================
+// 8. PSEUDO-3D PROJECTION & RENDERING
+// ==========================================
+
+/**
+ * Projects 3D world coordinates (x in [-1, 1], y in pixels above ground, z in depth)
+ * to 2D screen coordinates.
+ */
+function project(worldX, worldY, worldZ) {
+    const horizonY = height * 0.42;
+    const cameraHeight = 145;
+    const cameraDepth = 290 * state.fovMultiplier;
+    const safeZ = Math.max(10, worldZ + 180);
+    const scale = cameraDepth / safeZ;
+
+    const screenX = width * 0.5 + worldX * (width * 0.46) * scale;
+    const screenY = horizonY + (cameraHeight - worldY) * scale;
+
+    return { x: screenX, y: screenY, scale };
+}
+
+function render() {
+    ctx.save();
+
+    // Camera Shake during Turbo Overdrive
+    if (state.shakeIntensity > 0.05) {
+        const sx = (Math.random() - 0.5) * state.shakeIntensity * 2;
+        const sy = (Math.random() - 0.5) * state.shakeIntensity * 2;
+        ctx.translate(sx, sy);
+    }
+
+    const horizonY = height * 0.42;
+    const theme = LEVEL_THEMES[(state.currentLevel - 1) % LEVEL_THEMES.length];
+
+    // 1. Synthwave Sky Gradient (Adapts to current level theme)
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0, theme.skyTop);
+    skyGrad.addColorStop(0.55, theme.skyMid);
+    skyGrad.addColorStop(1, theme.skyBot);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, width, horizonY);
+
+    // 2. Retro Sun on Horizon
+    const sunRadius = Math.min(width, height) * 0.17;
+    const sunX = width * 0.5 - state.playerX * 35; // Slight parallax
+    const sunY = horizonY - sunRadius * 0.15;
+
+    const sunGrad = ctx.createLinearGradient(sunX, sunY - sunRadius, sunX, sunY + sunRadius);
+    sunGrad.addColorStop(0, theme.sunTop);
+    sunGrad.addColorStop(0.5, theme.sunBot);
+    sunGrad.addColorStop(1, theme.skyBot);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, sunRadius, 0, Math.PI * 2);
+    ctx.fillStyle = sunGrad;
+    ctx.shadowColor = theme.sunBot;
+    ctx.shadowBlur = 40;
+    ctx.fill();
+
+    // Horizontal synthwave sun scanline cutouts
+    ctx.fillStyle = theme.skyMid;
+    for (let i = 1; i <= 5; i++) {
+        const sliceY = sunY + (i * sunRadius * 0.16);
+        const sliceH = i * 2.2;
+        ctx.fillRect(sunX - sunRadius, sliceY, sunRadius * 2, sliceH);
+    }
+    ctx.restore();
+
+    // 3. Distant Cyber Mountains Silhouette
+    drawMountains(horizonY, sunX, theme);
+
+    // 4. Ground & Perspective Highway
+    const groundGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+    groundGrad.addColorStop(0, '#0c0420');
+    groundGrad.addColorStop(1, '#04010a');
+    ctx.fillStyle = groundGrad;
+    ctx.fillRect(0, horizonY, width, height - horizonY);
+
+    drawHighway(horizonY, theme);
+
+    // 5. Sort & Draw 3D World Objects (Painter's Algorithm: Back to Front)
+    const sortedObjects = [...state.objects].sort((a, b) => b.z - a.z);
+    for (const obj of sortedObjects) {
+        if (obj.type === 'ORB' && obj.collected) continue;
+        drawWorldObject(obj);
+    }
+
+    // 6. Draw Particles
+    for (const p of state.particles) {
+        const proj = project(p.x, p.y, p.z);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(proj.x, proj.y, Math.max(1.5, p.size * proj.scale), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // 7. Draw Player Supercar & Ground Shadow
+    drawPlayerCar();
+
+    // 8. Draw Turbo Speed Lines Overlay
+    if (state.speedLines.length > 0) {
+        const cx = width * 0.5;
+        const cy = height * 0.45;
+        ctx.save();
+        for (const sl of state.speedLines) {
+            const x1 = cx + Math.cos(sl.angle) * (sl.dist * width);
+            const y1 = cy + Math.sin(sl.angle) * (sl.dist * height);
+            const x2 = cx + Math.cos(sl.angle) * (sl.dist * width + sl.length);
+            const y2 = cy + Math.sin(sl.angle) * (sl.dist * height + sl.length);
+
+            ctx.strokeStyle = `rgba(0, 243, 255, ${sl.alpha})`;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    ctx.restore();
+}
+
+function drawMountains(horizonY, sunX, theme) {
+    ctx.save();
+    ctx.fillStyle = '#110529';
+    ctx.strokeStyle = theme ? theme.rail : '#ff007f';
+    ctx.lineWidth = 1.5;
+
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY);
+    const peaks = 14;
+    for (let i = 0; i <= peaks; i++) {
+        const px = (width / peaks) * i;
+        const distFromCenter = Math.abs(px - sunX) / (width * 0.5);
+        const peakH = (20 + Math.sin(i * 2.3) * 18 + Math.cos(i * 4.1) * 12) * (0.4 + distFromCenter * 0.8);
+        ctx.lineTo(px, horizonY - Math.max(8, peakH));
+    }
+    ctx.lineTo(width, horizonY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+}
+function drawHighway(horizonY, theme) {
+    const nearLeft = project(-1.0, 0, -50);
+    const nearRight = project(1.0, 0, -50);
+    const farLeft = project(-1.0, 0, DRAW_DISTANCE);
+    const farRight = project(1.0, 0, DRAW_DISTANCE);
+    const railColor = theme ? theme.rail : '#00f3ff';
+
+    // Asphalt Road Surface
+    const roadGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+    roadGrad.addColorStop(0, '#140b2e');
+    roadGrad.addColorStop(1, '#0b061a');
+
+    ctx.fillStyle = roadGrad;
+    ctx.beginPath();
+    ctx.moveTo(farLeft.x, farLeft.y);
+    ctx.lineTo(farRight.x, farRight.y);
+    ctx.lineTo(nearRight.x, nearRight.y);
+    ctx.lineTo(nearLeft.x, nearLeft.y);
+    ctx.closePath();
+    ctx.fill();
+
+    // Moving Horizontal Grid Lines (creates blazing speed sensation)
+    const step = 100;
+    for (let z = -state.roadScroll; z < DRAW_DISTANCE; z += step) {
+        if (z < -40) continue;
+        const pL = project(-1.0, 0, z);
+        const pR = project(1.0, 0, z);
+        const alpha = Math.max(0.05, 1 - z / DRAW_DISTANCE);
+
+        ctx.strokeStyle = state.isBoosting
+            ? `rgba(255, 190, 11, ${alpha * 0.35})`
+            : `rgba(0, 243, 255, ${alpha * 0.25})`;
+        ctx.lineWidth = Math.max(1, 2.5 * pL.scale);
+        ctx.beginPath();
+        ctx.moveTo(pL.x, pL.y);
+        ctx.lineTo(pR.x, pR.y);
+        ctx.stroke();
+    }
+
+    // Glowing Neon Edge Rails
+    ctx.save();
+    ctx.strokeStyle = state.isBoosting ? '#ffbe0b' : railColor;
+    ctx.shadowColor = state.isBoosting ? '#ffbe0b' : railColor;
+    ctx.shadowBlur = 16;
+    ctx.lineWidth = 4;
+
+    ctx.beginPath();
+    ctx.moveTo(farLeft.x, farLeft.y);
+    ctx.lineTo(nearLeft.x, nearLeft.y);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(farRight.x, farRight.y);
+    ctx.lineTo(nearRight.x, nearRight.y);
+    ctx.stroke();
+    ctx.restore();
+
+    // 3-Lane Dashed Dividers
+    const laneDividers = [-0.33, 0.33];
+    for (const lx of laneDividers) {
+        for (let z = -state.roadScroll; z < DRAW_DISTANCE; z += 200) {
+            const z1 = Math.max(-40, z);
+            const z2 = Math.min(DRAW_DISTANCE, z + 95);
+            if (z2 <= z1) continue;
+
+            const p1 = project(lx, 0, z1);
+            const p2 = project(lx, 0, z2);
+            const alpha = Math.max(0.05, 1 - z1 / DRAW_DISTANCE);
+
+            ctx.strokeStyle = `rgba(255, 0, 127, ${alpha * 0.65})`;
+            ctx.lineWidth = Math.max(1.5, 4 * p1.scale);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+        }
+    }
+}
+
+function drawWorldObject(obj) {
+    const alpha = Math.min(1, Math.max(0.1, 1.15 - obj.z / DRAW_DISTANCE));
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    if (obj.type === 'ORB') {
+        const p = project(obj.x, obj.yOffset + 24 + Math.sin(state.sunPulse * 2) * 6, obj.z);
+        const r = Math.max(4, 22 * p.scale);
+
+        // Ground shadow ring below orb
+        const shadowP = project(obj.x, 0, obj.z);
+        ctx.fillStyle = 'rgba(0, 243, 255, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(shadowP.x, shadowP.y, r * 0.9, r * 0.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glowing Cyan Energy Orb
+        const orbGrad = ctx.createRadialGradient(p.x - r * 0.3, p.y - r * 0.3, r * 0.1, p.x, p.y, r);
+        orbGrad.addColorStop(0, '#ffffff');
+        orbGrad.addColorStop(0.45, '#00f3ff');
+        orbGrad.addColorStop(1, 'rgba(0, 243, 255, 0)');
+
+        ctx.fillStyle = orbGrad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r * 1.35, 0, Math.PI * 2);
+        ctx.fill();
+    } else if (obj.type === 'BARRIER' || obj.type === 'FULL_HURDLE') {
+        const left = project(obj.x - obj.width * 0.5, 0, obj.z);
+        const right = project(obj.x + obj.width * 0.5, 0, obj.z);
+        const topLeft = project(obj.x - obj.width * 0.5, obj.height, obj.z);
+        const topRight = project(obj.x + obj.width * 0.5, obj.height, obj.z);
+
+        // Barrier Pillars
+        const pillarW = Math.max(4, 14 * left.scale);
+        ctx.fillStyle = '#22103d';
+        ctx.strokeStyle = '#ff2a55';
+        ctx.lineWidth = 2;
+
+        ctx.fillRect(topLeft.x - pillarW * 0.5, topLeft.y, pillarW, left.y - topLeft.y);
+        ctx.strokeRect(topLeft.x - pillarW * 0.5, topLeft.y, pillarW, left.y - topLeft.y);
+
+        ctx.fillRect(topRight.x - pillarW * 0.5, topRight.y, pillarW, right.y - topRight.y);
+        ctx.strokeRect(topRight.x - pillarW * 0.5, topRight.y, pillarW, right.y - topRight.y);
+
+        // Glowing Laser Beams across barrier
+        ctx.fillStyle = 'rgba(255, 42, 85, 0.35)';
+        ctx.fillRect(topLeft.x, topLeft.y + 4 * left.scale, topRight.x - topLeft.x, (left.y - topLeft.y) * 0.75);
+
+        ctx.strokeStyle = '#ff2a55';
+        ctx.shadowColor = '#ff2a55';
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = Math.max(2, 4 * left.scale);
+
+        for (let b = 0.2; b <= 0.75; b += 0.27) {
+            const beamY = topLeft.y + (left.y - topLeft.y) * b;
+            ctx.beginPath();
+            ctx.moveTo(topLeft.x, beamY);
+            ctx.lineTo(topRight.x, beamY);
+            ctx.stroke();
+        }
+    } else if (obj.type === 'PYLON') {
+        const base = project(obj.x, 0, obj.z);
+        const top = project(obj.x, obj.height, obj.z);
+        const baseW = Math.max(6, 36 * base.scale);
+        const topW = baseW * 0.35;
+
+        // Neon Traffic Cone / Pylon
+        const grad = ctx.createLinearGradient(top.x, top.y, base.x, base.y);
+        grad.addColorStop(0, '#ffbe0b');
+        grad.addColorStop(1, '#ff007f');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(top.x - topW * 0.5, top.y);
+        ctx.lineTo(top.x + topW * 0.5, top.y);
+        ctx.lineTo(base.x + baseW * 0.5, base.y);
+        ctx.lineTo(base.x - baseW * 0.5, base.y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Reflective White Stripe
+        ctx.fillStyle = '#ffffff';
+        const midY = top.y + (base.y - top.y) * 0.45;
+        const midH = (base.y - top.y) * 0.18;
+        const midW = baseW * 0.62;
+        ctx.fillRect(base.x - midW * 0.5, midY, midW, midH);
+    }
+
+    ctx.restore();
+}
+
+function drawPlayerCar() {
+    const playerZ = 60;
+    const groundProj = project(state.playerX, 0, playerZ);
+    const carProj = project(state.playerX, state.playerY, playerZ);
+
+    const carWidth = Math.max(72, 138 * groundProj.scale);
+    const carHeight = carWidth * 0.44;
+
+    // 1. Dynamic Ground Shadow (Scales down as car jumps higher so player can judge jump height!)
+    const heightFactor = Math.max(0.35, 1 - state.playerY / 260);
+    ctx.save();
+    ctx.fillStyle = `rgba(0, 0, 0, ${0.65 * heightFactor})`;
+    ctx.beginPath();
+    ctx.ellipse(
+        groundProj.x,
+        groundProj.y + 4,
+        carWidth * 0.54 * heightFactor,
+        carHeight * 0.28 * heightFactor,
+        0, 0, Math.PI * 2
+    );
+    ctx.fill();
+
+    // Neon underglow reflection on road when close to ground
+    if (state.playerY < 45) {
+        const glowAlpha = (1 - state.playerY / 45) * 0.55;
+        ctx.fillStyle = state.isBoosting
+            ? `rgba(255, 190, 11, ${glowAlpha})`
+            : `rgba(0, 243, 255, ${glowAlpha})`;
+        ctx.beginPath();
+        ctx.ellipse(groundProj.x, groundProj.y + 4, carWidth * 0.5 * heightFactor, carHeight * 0.22 * heightFactor, 0, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+
+    // 2. Player Cyber Supercar Chassis (Rear 3/4 View)
+    ctx.save();
+    ctx.translate(carProj.x, carProj.y - carHeight * 0.35);
+    ctx.rotate(state.rollAngle);
+
+    const w = carWidth;
+    const h = carHeight;
+
+    // Rear Tires
+    ctx.fillStyle = '#090712';
+    const tireW = w * 0.17;
+    const tireH = h * 0.45;
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.51, h * 0.05, tireW, tireH, 5);
+    ctx.roundRect(w * 0.51 - tireW, h * 0.05, tireW, tireH, 5);
+    ctx.fill();
+
+    // Lower Diffuser / Bumper
+    ctx.fillStyle = '#150d2b';
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.48, -h * 0.05, w * 0.96, h * 0.42, 8);
+    ctx.fill();
+
+    // Main Metallic Body Shell
+    const bodyGrad = ctx.createLinearGradient(0, -h * 0.55, 0, h * 0.3);
+    bodyGrad.addColorStop(0, '#3a1c71');
+    bodyGrad.addColorStop(0.5, '#1e1042');
+    bodyGrad.addColorStop(1, '#0f0724');
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = state.isBoosting ? '#ffbe0b' : '#00f3ff';
+    ctx.lineWidth = 2.2;
+
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.46, h * 0.12);
+    ctx.lineTo(-w * 0.38, -h * 0.25);
+    ctx.lineTo(-w * 0.24, -h * 0.55);
+    ctx.lineTo(w * 0.24, -h * 0.55);
+    ctx.lineTo(w * 0.38, -h * 0.25);
+    ctx.lineTo(w * 0.46, h * 0.12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Tinted Rear Windshield
+    ctx.fillStyle = '#070314';
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.21, -h * 0.50);
+    ctx.lineTo(w * 0.21, -h * 0.50);
+    ctx.lineTo(w * 0.30, -h * 0.26);
+    ctx.lineTo(-w * 0.30, -h * 0.26);
+    ctx.closePath();
+    ctx.fill();
+
+    // Carbon Rear Spoiler Wing
+    ctx.fillStyle = '#0b061c';
+    ctx.strokeStyle = '#ff007f';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.47, -h * 0.34, w * 0.94, h * 0.09, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Full-Width Neon LED Taillight Strip
+    ctx.fillStyle = '#ff0055';
+    ctx.shadowColor = '#ff0055';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.42, -h * 0.08, w * 0.84, h * 0.11, 4);
+    ctx.fill();
+
+    // Twin Turbo Exhaust Nozzles & Afterburner Plumes
+    ctx.shadowBlur = 0;
+    const exhaustPositions = [-w * 0.22, w * 0.22];
+    exhaustPositions.forEach(ex => {
+        ctx.fillStyle = '#222';
+        ctx.beginPath();
+        ctx.arc(ex, h * 0.22, w * 0.055, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (state.isBoosting) {
+            // Intense blue/gold afterburner cone
+            const flameLen = (26 + Math.random() * 22);
+            const flameGrad = ctx.createRadialGradient(ex, h * 0.22, 2, ex, h * 0.22, flameLen);
+            flameGrad.addColorStop(0, '#ffffff');
+            flameGrad.addColorStop(0.35, '#00f3ff');
+            flameGrad.addColorStop(0.75, '#ff007f');
+            flameGrad.addColorStop(1, 'rgba(255, 0, 127, 0)');
+
+            ctx.fillStyle = flameGrad;
+            ctx.beginPath();
+            ctx.arc(ex, h * 0.22, flameLen, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    });
+
+    ctx.restore();
+}
+
+// ==========================================
+// 9. MAIN ANIMATION LOOP
+// ==========================================
+function gameLoop(timestamp) {
+    if (!state.lastTime) state.lastTime = timestamp;
+    const dt = Math.min(0.05, (timestamp - state.lastTime) / 1000); // Cap dt for tab-switch safety
+    state.lastTime = timestamp;
+
+    update(dt);
+    render();
+
+    requestAnimationFrame(gameLoop);
+}
+
+window.onload = function () {
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
