@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Neon Horizon: Jump & Boost Racer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Neon Racer</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;700&display=swap');
 
@@ -68,13 +68,20 @@
         }
 
         .hidden {
+            display: none;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .overlay.hidden {
+            display: none;
             opacity: 0;
             pointer-events: none;
         }
 
         h1 {
             font-family: 'Orbitron', sans-serif;
-            font-size: clamp(2rem, 6vw, 4.4rem);
+            font-size: clamp(2.2rem, 6vw, 4.5rem);
             font-weight: 900;
             letter-spacing: 3px;
             text-transform: uppercase;
@@ -82,60 +89,19 @@
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             filter: drop-shadow(0 0 18px rgba(0, 243, 255, 0.45));
-            margin-bottom: 10px;
+            margin-bottom: 14px;
         }
 
-        .subtitle {
-            font-size: clamp(0.98rem, 2.2vw, 1.3rem);
-            color: #b8c0ff;
-            letter-spacing: 1.2px;
-            margin-bottom: 24px;
-            max-width: 660px;
-        }
-
-        /* Controls Card */
-        .controls-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-            gap: 14px;
-            width: 100%;
-            max-width: 780px;
-            margin-bottom: 24px;
-        }
-
-        .control-card {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(0, 243, 255, 0.3);
-            border-radius: 16px;
-            padding: 16px 14px;
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
-            transition: transform 0.2s ease, border-color 0.2s ease;
-        }
-
-        .control-card:hover {
-            transform: translateY(-3px);
-            border-color: #ff007f;
-        }
-
-        .control-icon {
-            font-size: 1.85rem;
-            margin-bottom: 6px;
-            display: block;
-        }
-
-        .control-title {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 0.95rem;
-            font-weight: 700;
-            color: #00f3ff;
-            margin-bottom: 5px;
-            text-transform: uppercase;
-        }
-
-        .control-desc {
-            font-size: 0.92rem;
+        .intro-line {
+            font-size: clamp(1rem, 2.3vw, 1.3rem);
             color: #d8dcff;
-            line-height: 1.35;
+            letter-spacing: 1px;
+            line-height: 1.45;
+            max-width: 620px;
+        }
+
+        .intro-line + .intro-line {
+            margin-bottom: 24px;
         }
 
         /* Arcade Buttons */
@@ -278,18 +244,9 @@
 
         /* Level Selector Grid on Start Screen */
         .level-select-wrap {
-            margin-bottom: 22px;
+            margin-bottom: 24px;
             width: 100%;
             max-width: 680px;
-        }
-
-        .level-select-label {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 0.82rem;
-            letter-spacing: 1.5px;
-            color: #00f3ff;
-            margin-bottom: 8px;
-            text-transform: uppercase;
         }
 
         .level-pills {
@@ -567,29 +524,11 @@
 
     <!-- Start Screen Overlay -->
     <div id="start-screen" class="overlay">
-        <h1>NEON HORIZON</h1>
-        <p class="subtitle">Conquer all 10 cyber levels (10s to 100s). Steer with your trackpad or touch, and click/press to jump &amp; boost!</p>
-
-        <div class="controls-grid">
-            <div class="control-card">
-                <span class="control-icon">🖱️</span>
-                <div class="control-title">Trackpad / Touch Steer</div>
-                <div class="control-desc">Slide left or right across your trackpad or screen to weave into open lanes. Every wave is 100% dodgeable!</div>
-            </div>
-            <div class="control-card">
-                <span class="control-icon">⬆️</span>
-                <div class="control-title">Click / Press: Jump</div>
-                <div class="control-desc">Press the trackpad button or touch the screen to vault over traffic cars and glowing cones.</div>
-            </div>
-            <div class="control-card">
-                <span class="control-icon">🔥</span>
-                <div class="control-title">Hold Press: 3s Boost</div>
-                <div class="control-desc">Hold down your trackpad click or screen press for up to <strong>3.0s</strong> of turbo. Recharges on release or via cyan orbs.</div>
-            </div>
-        </div>
+        <h1>NEON RACER</h1>
+        <p class="intro-line">Slide to steer · Tap to jump</p>
+        <p class="intro-line">Press &amp; hold (0.25s) for 3s turbo boost</p>
 
         <div class="level-select-wrap">
-            <div class="level-select-label">Select Starting Level (Duration = Level × 10s)</div>
             <div class="level-pills" id="start-level-pills"></div>
         </div>
 
@@ -915,7 +854,7 @@ let state = {
     lastTime: 0,
     sunPulse: 0
 };
-
+// Build Level Selector Pills on Start Screen
 function initLevelSelector() {
     const container = document.getElementById('start-level-pills');
     container.innerHTML = '';
@@ -923,7 +862,7 @@ function initLevelSelector() {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'lvl-pill' + (lvl === state.selectedStartLevel ? ' active' : '');
-        btn.textContent = `L${lvl} (${lvl * 10}s)`;
+        btn.textContent = `L${lvl}`;
         btn.addEventListener('click', () => {
             state.selectedStartLevel = lvl;
             document.querySelectorAll('.lvl-pill').forEach((el, idx) => {
